@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TreuhandTool — Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1a1a; --ink-light: #555; --ink-faint: #999;
+    --paper: #f7f5f0; --white: #ffffff;
+    --accent: #2b5c3f; --accent-light: #e8f0eb; --accent-mid: #4a8c65;
+    --warn: #c0392b; --warn-light: #fdf0ef; --gold: #b8963e;
+    --border: #e0ddd8;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+    --radius: 10px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.6; }
+
+  /* NAV */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(247,245,240,0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; height: 60px; gap: 12px;
+  }
+  .nav-logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--accent); cursor: pointer; white-space: nowrap; }
+  .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-screens { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .nav-btn {
+    padding: 5px 11px; border-radius: 6px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+    cursor: pointer; background: transparent; color: var(--ink-light); transition: all 0.15s; white-space: nowrap;
+  }
+  .nav-btn:hover { background: var(--border); color: var(--ink); }
+  .nav-btn.active { background: var(--accent); color: white; }
+  .nav-label { font-size: 11px; color: var(--ink-faint); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+
+  /* LANG SWITCHER */
+  .lang-switcher { display: flex; gap: 3px; }
+  .lang-btn {
+    padding: 4px 8px; border-radius: 5px; border: 1.5px solid var(--border);
+    font-size: 11px; font-weight: 600; cursor: pointer; background: var(--white);
+    color: var(--ink-faint); transition: all 0.12s; font-family: 'DM Sans', sans-serif;
+  }
+  .lang-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+
+  /* SCREENS */
+  .screen { display: none; padding-top: 60px; min-height: 100vh; animation: fadeIn 0.2s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px; border-radius: 8px; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #234f36; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(43,92,63,0.3); }
+  .btn-secondary { background: var(--white); color: var(--ink); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .badge-green { background: var(--accent-light); color: var(--accent); }
+  .badge-red { background: var(--warn-light); color: var(--warn); }
+  .badge-gold { background: #fdf5e4; color: var(--gold); }
+  .badge-grey { background: var(--paper); color: var(--ink-faint); border: 1px solid var(--border); }
+  .badge-blue { background: #eef2ff; color: #3b5bdb; }
+  .badge-purple { background: #f5eeff; color: #7048e8; }
+
+  /* FORM ELEMENTS */
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--ink); }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    background: var(--white); color: var(--ink); transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; padding: 14px; background: var(--accent-light); border-radius: 8px; border: 1.5px solid var(--accent); cursor: pointer; }
+  .checkbox-row input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* ===================== LANDING ===================== */
+  .landing-hero { background: var(--white); border-bottom: 1px solid var(--border); padding: 72px 32px 64px; text-align: center; }
+  .hero-eyebrow { display: inline-block; background: var(--accent-light); color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; margin-bottom: 24px; }
+  .hero-title { font-family: 'DM Serif Display', serif; font-size: clamp(32px, 5vw, 52px); line-height: 1.15; max-width: 660px; margin: 0 auto 20px; }
+  .hero-title em { font-style: italic; color: var(--accent); }
+  .hero-sub { font-size: 17px; color: var(--ink-light); max-width: 460px; margin: 0 auto 36px; font-weight: 300; }
+  .hero-cta { display: inline-flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  .landing-features { max-width: 960px; margin: 0 auto; padding: 64px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .feature-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); }
+  .feature-icon { font-size: 26px; margin-bottom: 12px; display: block; }
+  .feature-title { font-weight: 600; margin-bottom: 7px; }
+  .feature-desc { color: var(--ink-light); font-size: 14px; line-height: 1.65; }
+
+  /* ===================== 5 REASONS ===================== */
+  .reasons-wrap { max-width: 860px; margin: 0 auto; padding: 56px 24px; }
+  .reasons-header { text-align: center; margin-bottom: 48px; }
+  .section-label { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: clamp(28px, 4vw, 40px); color: var(--ink); }
+  .reasons-grid { display: flex; flex-direction: column; gap: 20px; }
+  .reason-card {
+    background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+    padding: 28px 32px; box-shadow: var(--shadow);
+    display: flex; gap: 24px; align-items: flex-start;
+    transition: box-shadow 0.15s, transform 0.15s;
+  }
+  .reason-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .reason-num {
+    font-family: 'DM Serif Display', serif; font-size: 42px; color: var(--accent-light);
+    line-height: 1; flex-shrink: 0; width: 48px; text-align: center;
+    border-right: 2px solid var(--accent-light); padding-right: 20px;
+  }
+  .reason-body { flex: 1; }
+  .reason-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: var(--ink); }
+  .reason-desc { color: var(--ink-light); font-size: 14px; line-height: 1.7; }
+  .reason-highlight { display: inline-block; background: var(--accent-light); color: var(--accent); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-top: 10px; }
+
+  /* ===================== ONBOARDING ===================== */
+  .portal-wrap { min-height: 100vh; background: var(--paper); display: flex; flex-direction: column; align-items: center; padding: 40px 16px 100px; }
+  .portal-card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 520px; box-shadow: var(--shadow-lg); overflow: hidden; }
+  .portal-header { background: var(--accent); color: white; padding: 26px 30px; }
+  .portal-firm { font-size: 13px; opacity: 0.8; margin-bottom: 4px; }
+  .portal-title { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 4px; }
+  .portal-sub { font-size: 13px; opacity: 0.75; }
+  .portal-body { padding: 26px 30px; }
+  .portal-footer { padding: 14px 30px; border-top: 1px solid var(--border); font-size: 12px; color: var(--ink-faint); text-align: center; }
+
+  .step-indicator { display: flex; gap: 0; margin-bottom: 28px; }
+  .step { flex: 1; text-align: center; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 4px; border-bottom: 3px solid var(--border); color: var(--ink-faint); }
+  .step.active { border-bottom-color: var(--accent); color: var(--accent); }
+  .step.done { border-bottom-color: var(--accent-mid); color: var(--accent-mid); }
+
+  /* ===================== DASHBOARD ===================== */
+  .dashboard { max-width: 1100px; margin: 0 auto; padding: 28px 20px 100px; }
+  .dash-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; flex-wrap: wrap; gap: 14px; }
+  .dash-title { font-family: 'DM Serif Display', serif; font-size: 26px; }
+  .dash-sub { color: var(--ink-light); font-size: 13px; margin-top: 2px; }
+  .dash-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+  .stat-card-num { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--ink); }
+  .stat-card-label { font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+  .stat-card.green .stat-card-num { color: var(--accent); }
+  .stat-card.red .stat-card-num { color: var(--warn); }
+  .stat-card.gold .stat-card-num { color: var(--gold); }
+
+  .dash-filters { display: flex; gap: 7px; margin-bottom: 18px; flex-wrap: wrap; }
+  .filter-btn { padding: 5px 13px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--white); font-family: 'DM Sans', sans-serif; font-size: 12px; cursor: pointer; transition: all 0.12s; color: var(--ink-light); }
+  .filter-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .filter-btn:hover:not(.active) { border-color: var(--ink-light); color: var(--ink); }
+
+  .client-table { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .table-head { display: grid; grid-template-columns: 2fr 0.8fr 1.4fr 1.1fr 1fr 110px; padding: 11px 18px; background: var(--paper); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-faint); }
+  .client-row { display: grid; grid-template-columns: 2fr 0.8fr 1.4fr 1.1fr 1fr 110px; padding: 14px 18px; border-bottom: 1px solid var(--border); align-items: center; transition: background 0.1s; cursor: pointer; }
+  .client-row:last-child { border-bottom: none; }
+  .client-row:hover { background: #fafaf8; }
+  .client-name { font-weight: 500; font-size: 14px; }
+  .client-sub { font-size: 12px; color: var(--ink-faint); margin-top: 1px; }
+  .progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+  .progress-fill { height: 100%; border-radius: 3px; }
+  .progress-text { font-size: 12px; color: var(--ink-light); }
+  .action-btn { padding: 4px 11px; border-radius: 5px; border: 1px solid var(--border); background: white; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.12s; }
+  .action-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* STATUS SELECTOR */
+  .status-select { font-size: 12px; padding: 3px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--white); font-family: 'DM Sans', sans-serif; cursor: pointer; }
+
+  /* DETAIL PANEL */
+  .detail-panel { display: none; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 12px; padding: 24px; box-shadow: var(--shadow-lg); animation: fadeIn 0.2s ease; }
+  .detail-panel.open { display: block; }
+  .detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  .detail-title { font-family: 'DM Serif Display', serif; font-size: 20px; }
+  .close-btn { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--ink-light); padding: 4px 8px; }
+
+  .detail-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 0; }
+  .detail-tab { padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: none; font-family: 'DM Sans', sans-serif; color: var(--ink-faint); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.12s; }
+  .detail-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .detail-tab-content { display: none; }
+  .detail-tab-content.active { display: block; animation: fadeIn 0.15s ease; }
+
+  .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .doc-item { border: 1.5px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .doc-item.received { border-color: var(--accent); background: var(--accent-light); }
+  .doc-item.missing { border-style: dashed; background: var(--warn-light); border-color: #e8b4b0; }
+  .doc-icon { font-size: 18px; flex-shrink: 0; }
+  .doc-name { font-weight: 500; font-size: 12px; }
+  .doc-status { font-size: 11px; color: var(--ink-faint); margin-top: 1px; }
+
+  /* CHECKLIST EDITOR */
+  .checklist-editor { border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .checklist-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .checklist-item:last-child { border-bottom: none; }
+  .checklist-item-icon { font-size: 16px; }
+  .checklist-item-name { flex: 1; font-weight: 500; }
+  .checklist-remove { background: none; border: none; color: var(--warn); cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+  .checklist-remove:hover { background: var(--warn-light); }
+  .checklist-add { display: flex; gap: 8px; margin-top: 10px; }
+  .checklist-add input { flex: 1; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+  .checklist-add input:focus { outline: none; border-color: var(--accent); }
+
+  /* NOTES */
+  .notes-area { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; resize: vertical; min-height: 80px; }
+  .notes-area:focus { outline: none; border-color: var(--accent); }
+
+  /* ===================== UPLOAD PORTAL ===================== */
+  .portal-progress-label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-light); margin-bottom: 7px; }
+  .portal-progress-bar { height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 24px; }
+  .portal-progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.4s ease; }
+  .portal-doc-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 24px; }
+  .portal-doc-item { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--paper); cursor: pointer; transition: all 0.15s; }
+  .portal-doc-item.done { border-color: var(--accent); background: var(--accent-light); cursor: default; }
+  .portal-doc-item:hover:not(.done) { border-color: var(--accent-mid); background: var(--accent-light); }
+  .portal-doc-icon { font-size: 20px; }
+  .portal-doc-name { font-weight: 500; font-size: 13px; flex: 1; }
+  .portal-doc-status { font-size: 11px; margin-top: 2px; }
+  .portal-doc-status.done { color: var(--accent); }
+  .portal-doc-status.missing { color: var(--ink-faint); }
+  .upload-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center; cursor: pointer; transition: all 0.15s; background: var(--paper); }
+  .upload-zone:hover { border-color: var(--accent); background: var(--accent-light); }
+  .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-text { font-weight: 500; margin-bottom: 4px; font-size: 14px; }
+  .upload-sub { font-size: 13px; color: var(--ink-faint); }
+  .upload-btn-row { display: flex; gap: 10px; margin-top: 14px; justify-content: center; flex-wrap: wrap; }
+  .upload-success { display: none; background: var(--accent-light); border: 1.5px solid var(--accent); border-radius: 10px; padding: 18px; text-align: center; margin-top: 14px; }
+  .upload-success.show { display: block; animation: fadeIn 0.3s ease; }
+
+  /* ===================== BILLING ===================== */
+  .billing-wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 100px; }
+  .billing-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; flex-wrap: wrap; gap: 14px; }
+  .billing-table { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 24px; }
+  .billing-head { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 100px; padding: 11px 18px; background: var(--paper); border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-faint); }
+  .billing-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 100px; padding: 14px 18px; border-bottom: 1px solid var(--border); align-items: center; font-size: 14px; }
+  .billing-row:last-child { border-bottom: none; }
+
+  /* INVOICE CLIENT VIEW */
+  .invoice-card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 32px; box-shadow: var(--shadow-lg); max-width: 520px; width: 100%; }
+  .invoice-header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+  .invoice-firm { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--accent); }
+  .invoice-num { font-size: 13px; color: var(--ink-faint); text-align: right; }
+  .invoice-divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  .invoice-line { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .invoice-line:last-child { border-bottom: none; }
+  .invoice-total { display: flex; justify-content: space-between; padding: 12px 0; font-size: 16px; font-weight: 600; margin-top: 8px; border-top: 2px solid var(--ink); }
+  .invoice-actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+
+  /* ===================== DEADLINE ===================== */
+  .deadline-wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 100px; }
+  .prefilled-form { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 28px; box-shadow: var(--shadow); }
+  .prefilled-field { padding: 10px 14px; background: var(--accent-light); border: 1.5px solid var(--accent); border-radius: 7px; font-size: 14px; margin-bottom: 12px; }
+  .prefilled-label { font-size: 11px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .prefilled-value { font-weight: 500; }
+  .canton-badge { display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; color: #3b5bdb; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 20px; }
+
+  /* MOBILE TABS */
+  .mobile-tabs { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 200; background: var(--white); border-top: 1px solid var(--border); padding: 6px 0 env(safe-area-inset-bottom, 6px); box-shadow: 0 -4px 16px rgba(0,0,0,0.08); }
+  .mobile-tabs-inner { display: flex; justify-content: space-around; }
+  .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 8px; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 10px; color: var(--ink-faint); font-weight: 500; transition: color 0.15s; border-radius: 8px; min-width: 52px; }
+  .tab-btn.active { color: var(--accent); }
+  .tab-icon { font-size: 20px; line-height: 1; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 80px; right: 20px; background: var(--ink); color: white; padding: 11px 18px; border-radius: 8px; font-size: 13px; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(8px); transition: all 0.2s; pointer-events: none; z-index: 999; max-width: 280px; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 760px) {
+    .nav-screens, .nav-label { display: none; }
+    .mobile-tabs { display: block; }
+    .screen { padding-bottom: 80px; }
+    .table-head, .client-row { grid-template-columns: 2fr 1fr 90px; }
+    .table-head > *:nth-child(2), .client-row > *:nth-child(2),
+    .table-head > *:nth-child(4), .client-row > *:nth-child(4),
+    .table-head > *:nth-child(5), .client-row > *:nth-child(5) { display: none; }
+    .dash-stats { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    .billing-head, .billing-row { grid-template-columns: 2fr 1fr 90px; }
+    .billing-head > *:nth-child(2), .billing-row > *:nth-child(2),
+    .billing-head > *:nth-child(4), .billing-row > *:nth-child(4) { display: none; }
+    .reason-card { flex-direction: column; gap: 12px; }
+    .reason-num { border-right: none; border-bottom: 2px solid var(--accent-light); padding-right: 0; padding-bottom: 10px; width: auto; font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo" onclick="showScreen('landing')">TreuhandTool</div>
+  <div class="nav-right">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('de')">DE</button>
+      <button class="lang-btn" onclick="setLang('it')">IT</button>
+      <button class="lang-btn" onclick="setLang('fr')">FR</button>
+    </div>
+    <div class="nav-screens">
+      <span class="nav-label">Screens:</span>
+      <button class="nav-btn active" onclick="showScreen('landing')" data-screen="landing"><span class="t" data-de="Startseite" data-it="Home" data-fr="Accueil">Startseite</span></button>
+      <button class="nav-btn" onclick="showScreen('reasons')" data-screen="reasons"><span class="t" data-de="5 Gründe" data-it="5 Motivi" data-fr="5 Raisons">5 Gründe</span></button>
+      <button class="nav-btn" onclick="showScreen('onboarding')" data-screen="onboarding"><span class="t" data-de="Onboarding" data-it="Onboarding" data-fr="Onboarding">Onboarding</span></button>
+      <button class="nav-btn" onclick="showScreen('dashboard')" data-screen="dashboard"><span class="t" data-de="Dashboard" data-it="Dashboard" data-fr="Dashboard">Dashboard</span></button>
+      <button class="nav-btn" onclick="showScreen('portal')" data-screen="portal"><span class="t" data-de="Kunden-Portal" data-it="Portale Cliente" data-fr="Portail Client">Kunden-Portal</span></button>
+      <button class="nav-btn" onclick="showScreen('billing')" data-screen="billing"><span class="t" data-de="Rechnungen" data-it="Fatture" data-fr="Facturation">Rechnungen</span></button>
+      <button class="nav-btn" onclick="showScreen('review')" data-screen="review"><span class="t" data-de="Steuererklärung" data-it="Dichiarazione" data-fr="Déclaration">Steuererklärung</span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== LANDING ===================== -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-hero">
+    <span class="hero-eyebrow t" data-de="Für Schweizer Treuhänder" data-it="Per i fiduciari svizzeri" data-fr="Pour les fiduciaires suisses">Für Schweizer Treuhänder</span>
+    <h1 class="hero-title"><span class="t" data-de="Dokumente sammeln, <em>ohne</em> das Chaos" data-it="Raccolta documenti <em>senza</em> il caos" data-fr="Collecter des documents <em>sans</em> le chaos">Dokumente sammeln, <em>ohne</em> das Chaos</span></h1>
+    <p class="hero-sub t" data-de="Kunden laden hoch. Sie sehen sofort, was fehlt. Steuersaison mit System statt E-Mail-Flut." data-it="I clienti caricano. Vedete subito cosa manca. Stagione fiscale organizzata, senza email." data-fr="Les clients téléchargent. Vous voyez immédiatement ce qui manque. Saison fiscale organisée, sans chaos d'emails.">Kunden laden hoch. Sie sehen sofort, was fehlt. Steuersaison mit System statt E-Mail-Flut.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="showScreen('dashboard')"><span class="t" data-de="Dashboard ansehen →" data-it="Vedi Dashboard →" data-fr="Voir le Dashboard →">Dashboard ansehen →</span></button>
+      <button class="btn btn-secondary" onclick="showScreen('reasons')"><span class="t" data-de="Warum TreuhandTool?" data-it="Perché TreuhandTool?" data-fr="Pourquoi TreuhandTool?">Warum TreuhandTool?</span></button>
+    </div>
+  </div>
+
+  <div class="landing-features">
+    <div class="feature-card">
+      <span class="feature-icon">🔗</span>
+      <div class="feature-title t" data-de="Persönlicher Upload-Link" data-it="Link di caricamento personale" data-fr="Lien d'upload personnel">Persönlicher Upload-Link</div>
+      <p class="feature-desc t" data-de="Jeder Kunde erhält einen einzigartigen Link — kein Login nötig. Öffnen, fotografieren, fertig." data-it="Ogni cliente riceve un link unico — nessun login. Apri, fotografa, fatto." data-fr="Chaque client reçoit un lien unique — sans connexion. Ouvrir, photographier, terminé.">Jeder Kunde erhält einen einzigartigen Link — kein Login nötig. Öffnen, fotografieren, fertig.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🤖</span>
+      <div class="feature-title t" data-de="Automatische Klassifikation" data-it="Classificazione automatica" data-fr="Classification automatique">Automatische Klassifikation</div>
+      <p class="feature-desc t" data-de="Das System erkennt Lohnausweis, Säule 3a & Co. automatisch. Kein manuelles Sortieren." data-it="Il sistema riconosce automaticamente stipendio, pilastro 3a e altro. Nessun riordino manuale." data-fr="Le système reconnaît automatiquement les certificats de salaire, pilier 3a, etc. Sans tri manuel.">Das System erkennt Lohnausweis, Säule 3a & Co. automatisch. Kein manuelles Sortieren.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">✅</span>
+      <div class="feature-title t" data-de="Smarte Checkliste" data-it="Lista di controllo intelligente" data-fr="Liste de contrôle intelligente">Smarte Checkliste</div>
+      <p class="feature-desc t" data-de="Definieren Sie, welche Dokumente Sie brauchen. Das System hakt automatisch ab." data-it="Definite i documenti necessari. Il sistema li spunta automaticamente." data-fr="Définissez les documents requis. Le système les coche automatiquement.">Definieren Sie, welche Dokumente Sie brauchen. Das System hakt automatisch ab.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📊</span>
+      <div class="feature-title t" data-de="Treuhänder-Dashboard" data-it="Dashboard del fiduciario" data-fr="Dashboard du fiduciaire">Treuhänder-Dashboard</div>
+      <p class="feature-desc t" data-de="Alle Mandanten auf einen Blick. Wer hat geliefert, wer fehlt noch." data-it="Tutti i mandanti a colpo d'occhio. Chi ha consegnato, chi manca ancora." data-fr="Tous les mandants en un coup d'œil. Qui a livré, qui manque encore.">Alle Mandanten auf einen Blick. Wer hat geliefert, wer fehlt noch.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🇨🇭</span>
+      <div class="feature-title t" data-de="Swiss Hosting" data-it="Hosting Svizzero" data-fr="Hébergement Suisse">Swiss Hosting</div>
+      <p class="feature-desc t" data-de="Alle Daten in der Schweiz. nDSG-konform. Kein KI-Training auf Kundendaten." data-it="Tutti i dati in Svizzera. Conforme nLPD. Nessun addestramento AI sui dati dei clienti." data-fr="Toutes les données en Suisse. Conforme nLPD. Pas d'entraînement IA sur les données clients.">Alle Daten in der Schweiz. nDSG-konform. Kein KI-Training auf Kundendaten.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎨</span>
+      <div class="feature-title t" data-de="Ihr Branding" data-it="Il vostro brand" data-fr="Votre identité visuelle">Ihr Branding</div>
+      <p class="feature-desc t" data-de="Kunden sehen Ihren Namen, Ihr Logo. Professionell und vertrauensbildend." data-it="I clienti vedono il vostro nome e logo. Professionale e affidabile." data-fr="Les clients voient votre nom et logo. Professionnel et rassurant.">Kunden sehen Ihren Namen, Ihr Logo. Professionell und vertrauensbildend.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 5 REASONS ===================== -->
+<div id="screen-reasons" class="screen">
+  <div class="reasons-wrap">
+    <div class="reasons-header">
+      <div class="section-label t" data-de="Warum TreuhandTool" data-it="Perché TreuhandTool" data-fr="Pourquoi TreuhandTool">Warum TreuhandTool</div>
+      <div class="section-title t" data-de="5 Gründe, die überzeugen" data-it="5 motivi convincenti" data-fr="5 raisons convaincantes">5 Gründe, die überzeugen</div>
+    </div>
+    <div class="reasons-grid">
+
+      <div class="reason-card">
+        <div class="reason-num">1</div>
+        <div class="reason-body">
+          <div class="reason-title t" data-de="In Minuten einsatzbereit" data-it="Operativo in pochi minuti" data-fr="Opérationnel en quelques minutes">In Minuten einsatzbereit</div>
+          <p class="reason-desc t" data-de="Kein IT-Projekt, keine Schulung, kein Installationsaufwand. Firma anlegen, Mandant hinzufügen, Link senden — das war's. TreuhandTool funktioniert sofort, neben Ihren bestehenden Tools." data-it="Nessun progetto IT, nessuna formazione, nessuna installazione. Create l'azienda, aggiungete il mandante, inviate il link — fatto. TreuhandTool funziona subito, accanto ai vostri strumenti esistenti." data-fr="Pas de projet IT, pas de formation, pas d'installation. Créez la société, ajoutez le mandant, envoyez le lien — c'est tout. TreuhandTool fonctionne immédiatement, à côté de vos outils existants.">Kein IT-Projekt, keine Schulung, kein Installationsaufwand. Firma anlegen, Mandant hinzufügen, Link senden — das war's.</p>
+          <span class="reason-highlight t" data-de="Setup in unter 10 Minuten" data-it="Setup in meno di 10 minuti" data-fr="Installation en moins de 10 minutes">Setup in unter 10 Minuten</span>
+        </div>
+      </div>
+
+      <div class="reason-card">
+        <div class="reason-num">2</div>
+        <div class="reason-body">
+          <div class="reason-title t" data-de="Schnellste Dokumentensammlung am Markt" data-it="La raccolta documenti più rapida sul mercato" data-fr="La collecte de documents la plus rapide du marché">Schnellste Dokumentensammlung am Markt</div>
+          <p class="reason-desc t" data-de="Kunden öffnen einen Link, fotografieren ihre Dokumente und sind in zwei Minuten fertig — ohne Login, ohne App, ohne Erklärung. Egal ob 30 oder 80 Jahre alt." data-it="I clienti aprono un link, fotografano i documenti e hanno finito in due minuti — senza login, senza app, senza spiegazioni. Che abbiano 30 o 80 anni." data-fr="Les clients ouvrent un lien, photographient leurs documents et ont terminé en deux minutes — sans connexion, sans application, sans explication. Qu'ils aient 30 ou 80 ans.">Kunden öffnen einen Link, fotografieren ihre Dokumente und sind in zwei Minuten fertig — ohne Login, ohne App, ohne Erklärung.</p>
+          <span class="reason-highlight t" data-de="Funktioniert für jeden Kunden" data-it="Funziona per ogni cliente" data-fr="Fonctionne pour chaque client">Funktioniert für jeden Kunden</span>
+        </div>
+      </div>
+
+      <div class="reason-card">
+        <div class="reason-num">3</div>
+        <div class="reason-body">
+          <div class="reason-title t" data-de="Weniger Nachfassen, mehr Treuhandarbeit" data-it="Meno solleciti, più lavoro fiduciario" data-fr="Moins de relances, plus de travail fiduciaire">Weniger Nachfassen, mehr Treuhandarbeit</div>
+          <p class="reason-desc t" data-de="Automatische Erinnerungen, smarte Checkliste, Echtzeit-Dashboard. Sie sehen auf einen Blick, welche Mandanten vollständig sind — und müssen nicht mehr 300 E-Mail-Threads durchsuchen." data-it="Promemoria automatici, lista di controllo intelligente, dashboard in tempo reale. Vedete a colpo d'occhio quali mandanti sono completi — senza dover cercare tra 300 thread email." data-fr="Rappels automatiques, liste de contrôle intelligente, tableau de bord en temps réel. Vous voyez en un coup d'œil quels mandants sont complets — sans fouiller 300 fils de messagerie.">Automatische Erinnerungen, smarte Checkliste, Echtzeit-Dashboard.</p>
+          <span class="reason-highlight t" data-de="Bis zu 20 Min. gespart pro Mandat" data-it="Fino a 20 min. risparmiati per mandato" data-fr="Jusqu'à 20 min. économisées par mandat">Bis zu 20 Min. gespart pro Mandat</span>
+        </div>
+      </div>
+
+      <div class="reason-card">
+        <div class="reason-num">4</div>
+        <div class="reason-body">
+          <div class="reason-title t" data-de="Schweizer Sicherheit — ohne Kompromisse" data-it="Sicurezza svizzera — senza compromessi" data-fr="Sécurité suisse — sans compromis">Schweizer Sicherheit — ohne Kompromisse</div>
+          <p class="reason-desc t" data-de="Alle Daten werden verschlüsselt in der Schweiz gespeichert. nDSG-konform. Kein KI-Training auf Mandantendaten. Sie bestimmen, wie lange Daten gespeichert werden — und können jederzeit alles löschen." data-it="Tutti i dati vengono archiviati in modo crittografato in Svizzera. Conforme nLPD. Nessun addestramento AI sui dati dei mandanti. Voi decidete per quanto tempo i dati vengono conservati." data-fr="Toutes les données sont stockées de manière chiffrée en Suisse. Conforme nLPD. Pas d'entraînement IA sur les données des mandants. Vous décidez de la durée de conservation.">Alle Daten werden verschlüsselt in der Schweiz gespeichert. nDSG-konform. Kein KI-Training auf Mandantendaten.</p>
+          <span class="reason-highlight t" data-de="Daten verlassen die Schweiz nie" data-it="I dati non lasciano mai la Svizzera" data-fr="Les données ne quittent jamais la Suisse">Daten verlassen die Schweiz nie</span>
+        </div>
+      </div>
+
+      <div class="reason-card">
+        <div class="reason-num">5</div>
+        <div class="reason-body">
+          <div class="reason-title t" data-de="Ihre Kunden lieben es" data-it="I vostri clienti lo adorano" data-fr="Vos clients l'adorent">Ihre Kunden lieben es</div>
+          <p class="reason-desc t" data-de="So einfach, dass auch der am wenigsten technikaffine Kunde problemlos hochladen kann. Kein Passwort merken, kein App-Download, kein Erklären. Ihr Name, Ihr Logo — Ihre Professionalität." data-it="Così semplice che anche il cliente meno tecnologico può caricare senza problemi. Nessuna password, nessun download di app. Il vostro nome, il vostro logo — la vostra professionalità." data-fr="Si simple que même le client le moins technophile peut télécharger sans problème. Pas de mot de passe, pas de téléchargement d'application. Votre nom, votre logo — votre professionnalisme.">So einfach, dass auch der am wenigsten technikaffine Kunde problemlos hochladen kann.</p>
+          <span class="reason-highlight t" data-de="White-Label — Ihr Branding, nicht unseres" data-it="White-Label — il vostro brand, non il nostro" data-fr="White-Label — votre marque, pas la nôtre">White-Label — Ihr Branding, nicht unseres</span>
+        </div>
+      </div>
+
+    </div>
+    <div style="text-align:center;margin-top:40px">
+      <button class="btn btn-primary" onclick="showScreen('dashboard')"><span class="t" data-de="Dashboard ansehen →" data-it="Vedi Dashboard →" data-fr="Voir le Dashboard →">Dashboard ansehen →</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ONBOARDING ===================== -->
+<div id="screen-onboarding" class="screen">
+  <div class="portal-wrap">
+    <div style="margin-bottom:16px;text-align:center">
+      <span style="font-size:12px;color:var(--ink-faint);background:var(--white);padding:5px 14px;border-radius:20px;border:1px solid var(--border)" class="t" data-de="Erster Schritt: Mandant trägt Daten ein & bestätigt Mandat" data-it="Primo passo: il cliente inserisce i dati e conferma il mandato" data-fr="Première étape: le client saisit ses données et confirme le mandat">Erster Schritt: Mandant trägt Daten ein & bestätigt Mandat</span>
+    </div>
+    <div class="portal-card">
+      <div class="portal-header">
+        <div class="portal-firm">Treuhand Meier AG</div>
+        <div class="portal-title t" data-de="Willkommen — Ihre Daten" data-it="Benvenuto — I vostri dati" data-fr="Bienvenue — Vos données">Willkommen — Ihre Daten</div>
+        <div class="portal-sub t" data-de="Bitte füllen Sie Ihre Angaben aus, um zu starten." data-it="Si prega di compilare i propri dati per iniziare." data-fr="Veuillez renseigner vos informations pour commencer.">Bitte füllen Sie Ihre Angaben aus, um zu starten.</div>
+      </div>
+      <div class="portal-body">
+        <div class="step-indicator">
+          <div class="step active t" data-de="1. Daten" data-it="1. Dati" data-fr="1. Données">1. Daten</div>
+          <div class="step t" data-de="2. Mandat" data-it="2. Mandato" data-fr="2. Mandat">2. Mandat</div>
+          <div class="step t" data-de="3. Upload" data-it="3. Upload" data-fr="3. Upload">3. Upload</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label t" data-de="Vorname" data-it="Nome" data-fr="Prénom">Vorname</label>
+            <input class="form-input" type="text" placeholder="Hans">
+          </div>
+          <div class="form-group">
+            <label class="form-label t" data-de="Nachname" data-it="Cognome" data-fr="Nom de famille">Nachname</label>
+            <input class="form-input" type="text" placeholder="Schneider">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label t" data-de="E-Mail-Adresse" data-it="Indirizzo email" data-fr="Adresse e-mail">E-Mail-Adresse</label>
+          <input class="form-input" type="email" placeholder="hans.schneider@email.ch">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label t" data-de="Telefon" data-it="Telefono" data-fr="Téléphone">Telefon</label>
+            <input class="form-input" type="tel" placeholder="+41 79 123 45 67">
+          </div>
+          <div class="form-group">
+            <label class="form-label t" data-de="Steuerjahr" data-it="Anno fiscale" data-fr="Année fiscale">Steuerjahr</label>
+            <select class="form-select"><option>2024</option><option>2023</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label t" data-de="Adresse" data-it="Indirizzo" data-fr="Adresse">Adresse</label>
+          <input class="form-input" type="text" placeholder="Musterstrasse 12, 8001 Zürich">
+        </div>
+        <div class="form-group">
+          <label class="form-label t" data-de="Kanton" data-it="Cantone" data-fr="Canton">Kanton</label>
+          <select class="form-select">
+            <option>Zürich</option><option>Bern</option><option>Luzern</option><option>Ticino</option><option>Vaud</option><option>Genève</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-row" onclick="showToast('Mandat bestätigt ✓')">
+            <input type="checkbox" id="mandate-check">
+            <span style="font-size:13px;line-height:1.5" class="t" data-de="Ich bestätige die Auftragserteilung an Treuhand Meier AG für die Steuererklärung 2024 und bin einverstanden, dass meine Daten gemäss den Datenschutzbestimmungen bearbeitet werden." data-it="Confermo l'incarico a Treuhand Meier AG per la dichiarazione fiscale 2024 e acconsento al trattamento dei miei dati conformemente alle disposizioni sulla protezione dei dati." data-fr="Je confirme le mandat à Treuhand Meier AG pour la déclaration fiscale 2024 et consens au traitement de mes données conformément aux dispositions sur la protection des données.">Ich bestätige die Auftragserteilung an Treuhand Meier AG für die Steuererklärung 2024 und bin einverstanden, dass meine Daten gemäss den Datenschutzbestimmungen bearbeitet werden.</span>
+          </label>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="showToast('Daten gespeichert — weiter zu Dokumenten');showScreen('portal')">
+          <span class="t" data-de="Bestätigen & weiter →" data-it="Conferma e continua →" data-fr="Confirmer et continuer →">Bestätigen & weiter →</span>
+        </button>
+      </div>
+      <div class="portal-footer t" data-de="🇨🇭 Sicher verschlüsselt · Schweizer Hosting · nDSG-konform" data-it="🇨🇭 Crittografato · Hosting Svizzero · Conforme nLPD" data-fr="🇨🇭 Chiffré · Hébergement Suisse · Conforme nLPD">🇨🇭 Sicher verschlüsselt · Schweizer Hosting · nDSG-konform</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DASHBOARD ===================== -->
+<div id="screen-dashboard" class="screen">
+  <div class="dashboard">
+    <div class="dash-header">
+      <div>
+        <div class="dash-title t" data-de="Steuersaison 2024" data-it="Stagione fiscale 2024" data-fr="Saison fiscale 2024">Steuersaison 2024</div>
+        <div class="dash-sub">Treuhand Meier AG · <span class="t" data-de="Stand: 8. März 2025" data-it="Aggiornato: 8 marzo 2025" data-fr="Au: 8 mars 2025">Stand: 8. März 2025</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="showToast('Upload-Link generiert und kopiert ✓')">
+        <span class="t" data-de="+ Mandant hinzufügen" data-it="+ Aggiungi mandante" data-fr="+ Ajouter mandant">+ Mandant hinzufügen</span>
+      </button>
+    </div>
+
+    <div class="dash-stats">
+      <div class="stat-card"><div class="stat-card-num">47</div><div class="stat-card-label t" data-de="Total Mandanten" data-it="Totale mandanti" data-fr="Total mandants">Total Mandanten</div></div>
+      <div class="stat-card green"><div class="stat-card-num">18</div><div class="stat-card-label t" data-de="Vollständig" data-it="Completi" data-fr="Complets">Vollständig</div></div>
+      <div class="stat-card gold"><div class="stat-card-num">21</div><div class="stat-card-label t" data-de="In Bearbeitung" data-it="In elaborazione" data-fr="En cours">In Bearbeitung</div></div>
+      <div class="stat-card red"><div class="stat-card-num">8</div><div class="stat-card-label t" data-de="Nicht gestartet" data-it="Non iniziati" data-fr="Pas commencé">Nicht gestartet</div></div>
+    </div>
+
+    <div class="dash-filters">
+      <button class="filter-btn active" onclick="setFilter(this)"><span class="t" data-de="Alle (47)" data-it="Tutti (47)" data-fr="Tous (47)">Alle (47)</span></button>
+      <button class="filter-btn" onclick="setFilter(this)"><span class="t" data-de="Vollständig (18)" data-it="Completi (18)" data-fr="Complets (18)">Vollständig (18)</span></button>
+      <button class="filter-btn" onclick="setFilter(this)"><span class="t" data-de="In Bearbeitung (21)" data-it="In elaborazione (21)" data-fr="En cours (21)">In Bearbeitung (21)</span></button>
+      <button class="filter-btn" onclick="setFilter(this)"><span class="t" data-de="Ausstehend (8)" data-it="In sospeso (8)" data-fr="En attente (8)">Ausstehend (8)</span></button>
+    </div>
+
+    <div class="client-table">
+      <div class="table-head">
+        <div class="t" data-de="Mandant" data-it="Mandante" data-fr="Mandant">Mandant</div>
+        <div class="t" data-de="Dokumente" data-it="Documenti" data-fr="Documents">Dokumente</div>
+        <div class="t" data-de="Fortschritt" data-it="Avanzamento" data-fr="Progression">Fortschritt</div>
+        <div class="t" data-de="Status" data-it="Stato" data-fr="Statut">Status</div>
+        <div class="t" data-de="Phase" data-it="Fase" data-fr="Phase">Phase</div>
+        <div></div>
+      </div>
+
+      <!-- ROW 1 -->
+      <div class="client-row" onclick="toggleDetail('detail-1')">
+        <div><div class="client-name">Familie Schneider</div><div class="client-sub t" data-de="Link gesendet 2. Feb" data-it="Link inviato 2 feb" data-fr="Lien envoyé 2 fév">Link gesendet 2. Feb</div></div>
+        <div><span class="progress-text">6 / 6</span></div>
+        <div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--accent)"></div></div></div>
+        <div><span class="badge badge-green t" data-de="✓ Vollständig" data-it="✓ Completo" data-fr="✓ Complet">✓ Vollständig</span></div>
+        <div><select class="status-select" onclick="event.stopPropagation()" onchange="showToast('Status aktualisiert')"><option class="t" data-de="In Bearbeitung" data-it="In elaborazione" data-fr="En cours">In Bearbeitung</option><option class="t" data-de="Sammlung" data-it="Raccolta" data-fr="Collecte">Sammlung</option><option class="t" data-de="Eingereicht" data-it="Inviato" data-fr="Déposé">Eingereicht</option></select></div>
+        <div><button class="action-btn" onclick="event.stopPropagation();showToast('Alle Dokumente heruntergeladen')">↓ <span class="t" data-de="Download" data-it="Scarica" data-fr="Télécharger">Download</span></button></div>
+      </div>
+      <div id="detail-1" class="detail-panel">
+        <div class="detail-header">
+          <div class="detail-title">Familie Schneider</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-sm btn-primary" onclick="showToast('Rechnung hochladen...');showScreen('billing')">💶 <span class="t" data-de="Rechnung senden" data-it="Invia fattura" data-fr="Envoyer facture">Rechnung senden</span></button>
+            <button class="close-btn" onclick="toggleDetail('detail-1')">✕</button>
+          </div>
+        </div>
+        <div class="detail-tabs">
+          <button class="detail-tab active" onclick="switchTab(this,'tab-docs-1')"><span class="t" data-de="Dokumente" data-it="Documenti" data-fr="Documents">Dokumente</span></button>
+          <button class="detail-tab" onclick="switchTab(this,'tab-checklist-1')"><span class="t" data-de="Checkliste bearbeiten" data-it="Modifica lista" data-fr="Modifier liste">Checkliste bearbeiten</span></button>
+          <button class="detail-tab" onclick="switchTab(this,'tab-notes-1')"><span class="t" data-de="Notizen" data-it="Note" data-fr="Notes">Notizen</span></button>
+          <button class="detail-tab" onclick="switchTab(this,'tab-creds-1')"><span class="t" data-de="🔑 Steueramt-Zugang" data-it="🔑 Accesso ufficio imposte" data-fr="🔑 Accès office fiscal">🔑 Steueramt-Zugang</span></button>
+        </div>
+        <div id="tab-docs-1" class="detail-tab-content active">
+          <div class="doc-grid">
+            <div class="doc-item received"><div class="doc-icon">📄</div><div><div class="doc-name t" data-de="Lohnausweis" data-it="Certificato stipendio" data-fr="Certificat de salaire">Lohnausweis</div><div class="doc-status t" data-de="Erhalten 3. Feb" data-it="Ricevuto 3 feb" data-fr="Reçu 3 fév">Erhalten 3. Feb</div></div></div>
+            <div class="doc-item received"><div class="doc-icon">🏦</div><div><div class="doc-name t" data-de="Säule 3a" data-it="Pilastro 3a" data-fr="Pilier 3a">Säule 3a</div><div class="doc-status t" data-de="Erhalten 3. Feb" data-it="Ricevuto 3 feb" data-fr="Reçu 3 fév">Erhalten 3. Feb</div></div></div>
+            <div class="doc-item received"><div class="doc-icon">🏥</div><div><div class="doc-name t" data-de="Krankenkasse" data-it="Cassa malati" data-fr="Caisse maladie">Krankenkasse</div><div class="doc-status t" data-de="Erhalten 5. Feb" data-it="Ricevuto 5 feb" data-fr="Reçu 5 fév">Erhalten 5. Feb</div></div></div>
+            <div class="doc-item received"><div class="doc-icon">🏠</div><div><div class="doc-name t" data-de="Hypothekarzins" data-it="Interessi ipotecari" data-fr="Intérêts hypothécaires">Hypothekarzins</div><div class="doc-status t" data-de="Erhalten 5. Feb" data-it="Ricevuto 5 feb" data-fr="Reçu 5 fév">Erhalten 5. Feb</div></div></div>
+            <div class="doc-item received"><div class="doc-icon">💼</div><div><div class="doc-name t" data-de="Wertschriften" data-it="Titoli" data-fr="Titres">Wertschriften</div><div class="doc-status t" data-de="Erhalten 7. Feb" data-it="Ricevuto 7 feb" data-fr="Reçu 7 fév">Erhalten 7. Feb</div></div></div>
+            <div class="doc-item received"><div class="doc-icon">🎓</div><div><div class="doc-name t" data-de="Weiterbildung" data-it="Formazione" data-fr="Formation">Weiterbildung</div><div class="doc-status t" data-de="Erhalten 7. Feb" data-it="Ricevuto 7 feb" data-fr="Reçu 7 fév">Erhalten 7. Feb</div></div></div>
+          </div>
+        </div>
+        <div id="tab-checklist-1" class="detail-tab-content">
+          <div class="checklist-editor" id="checklist-1">
+            <div class="checklist-item"><span class="checklist-item-icon">📄</span><span class="checklist-item-name">Lohnausweis</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button></div>
+            <div class="checklist-item"><span class="checklist-item-icon">🏦</span><span class="checklist-item-name">Säule 3a</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button></div>
+            <div class="checklist-item"><span class="checklist-item-icon">🏥</span><span class="checklist-item-name">Krankenkasse</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button></div>
+            <div class="checklist-item"><span class="checklist-item-icon">🏠</span><span class="checklist-item-name">Hypothekarzins</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button></div>
+            <div class="checklist-item"><span class="checklist-item-icon">💼</span><span class="checklist-item-name">Wertschriften</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button></div>
+            <div class="checklist-item"><span class="checklist-item-icon">🎓</span><span class="checklist-item-name">Weiterbildung</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button></div>
+          </div>
+          <div class="checklist-add">
+            <input type="text" id="new-doc-input" placeholder="Dokument hinzufügen..." onkeydown="if(event.key==='Enter')addChecklistItem('checklist-1','new-doc-input')">
+            <button class="btn btn-primary btn-sm" onclick="addChecklistItem('checklist-1','new-doc-input')">+ <span class="t" data-de="Hinzufügen" data-it="Aggiungi" data-fr="Ajouter">Hinzufügen</span></button>
+          </div>
+        </div>
+        <div id="tab-notes-1" class="detail-tab-content">
+          <textarea class="notes-area" placeholder="Interne Notizen zu diesem Mandanten...">Schneider hat Mietobjekt in Winterthur — Liegenschaftsunterlagen prüfen.</textarea>
+          <div style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="showToast('Notiz gespeichert ✓')"><span class="t" data-de="Speichern" data-it="Salva" data-fr="Enregistrer">Speichern</span></button></div>
+        </div>
+        <div id="tab-creds-1" class="detail-tab-content">
+          <div style="background:var(--warn-light);border:1.5px solid #e8b4b0;border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:16px">
+            🔒 <span class="t" data-de="Nur intern sichtbar — nie an Kunden weitergeleitet." data-it="Visibile solo internamente — mai trasmesso ai clienti." data-fr="Visible uniquement en interne — jamais transmis aux clients.">Nur intern sichtbar — nie an Kunden weitergeleitet.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label t" data-de="Portal / URL" data-it="Portale / URL" data-fr="Portail / URL">Portal / URL</label>
+            <input class="form-input" type="text" value="www.steueramt-zh.ch/login">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label t" data-de="Benutzer / Pers-ID" data-it="Utente / ID Pers." data-fr="Utilisateur / ID Pers.">Benutzer / Pers-ID</label>
+              <input class="form-input" type="text" value="756.1234.5678.90">
+            </div>
+            <div class="form-group">
+              <label class="form-label t" data-de="Passwort" data-it="Password" data-fr="Mot de passe">Passwort</label>
+              <div style="display:flex;gap:6px">
+                <input class="form-input" type="password" id="pwd-schneider" value="Schneid2024!" style="flex:1">
+                <button class="btn btn-secondary btn-sm" onclick="togglePwd('pwd-schneider',this)" style="padding:8px 10px;flex-shrink:0">👁</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label t" data-de="Weitere Notizen (z.B. Sicherheitsfrage)" data-it="Note aggiuntive (es. domanda di sicurezza)" data-fr="Notes supplémentaires (ex. question de sécurité)">Weitere Notizen</label>
+            <textarea class="notes-area" style="min-height:60px" placeholder="z.B. Sicherheitsfrage, PIN..."></textarea>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="showToast('Zugangsdaten gespeichert ✓')"><span class="t" data-de="Speichern" data-it="Salva" data-fr="Enregistrer">Speichern</span></button>
+        </div>
+      </div>
+
+      <!-- ROW 2 -->
+      <div class="client-row" onclick="toggleDetail('detail-2')">
+        <div><div class="client-name">Müller AG</div><div class="client-sub t" data-de="Link gesendet 5. Feb" data-it="Link inviato 5 feb" data-fr="Lien envoyé 5 fév">Link gesendet 5. Feb</div></div>
+        <div><span class="progress-text">3 / 6</span></div>
+        <div><div class="progress-bar"><div class="progress-fill" style="width:50%;background:var(--gold)"></div></div></div>
+        <div><span class="badge badge-gold t" data-de="⏳ 3 fehlend" data-it="⏳ 3 mancanti" data-fr="⏳ 3 manquants">⏳ 3 fehlend</span></div>
+        <div><select class="status-select" onclick="event.stopPropagation()" onchange="showToast('Status aktualisiert')"><option>Sammlung</option><option>In Bearbeitung</option><option>Eingereicht</option></select></div>
+        <div><button class="action-btn" onclick="event.stopPropagation();showToast('Erinnerung gesendet an Müller AG')">↻ <span class="t" data-de="Erinnern" data-it="Sollecita" data-fr="Relancer">Erinnern</span></button></div>
+      </div>
+      <div id="detail-2" class="detail-panel">
+        <div class="detail-header"><div class="detail-title">Müller AG</div><button class="close-btn" onclick="toggleDetail('detail-2')">✕</button></div>
+        <div class="doc-grid">
+          <div class="doc-item received"><div class="doc-icon">📄</div><div><div class="doc-name">Lohnausweis</div><div class="doc-status t" data-de="Erhalten 6. Feb" data-it="Ricevuto 6 feb" data-fr="Reçu 6 fév">Erhalten 6. Feb</div></div></div>
+          <div class="doc-item received"><div class="doc-icon">🏥</div><div><div class="doc-name">Krankenkasse</div><div class="doc-status t" data-de="Erhalten 8. Feb" data-it="Ricevuto 8 feb" data-fr="Reçu 8 fév">Erhalten 8. Feb</div></div></div>
+          <div class="doc-item received"><div class="doc-icon">💼</div><div><div class="doc-name">Wertschriften</div><div class="doc-status t" data-de="Erhalten 8. Feb" data-it="Ricevuto 8 feb" data-fr="Reçu 8 fév">Erhalten 8. Feb</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Säule 3a</div><div class="doc-status t" data-de="Ausstehend" data-it="In sospeso" data-fr="En attente">Ausstehend</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Hypothekarzins</div><div class="doc-status t" data-de="Ausstehend" data-it="In sospeso" data-fr="En attente">Ausstehend</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Spenden</div><div class="doc-status t" data-de="Ausstehend" data-it="In sospeso" data-fr="En attente">Ausstehend</div></div></div>
+        </div>
+      </div>
+
+      <!-- ROW 3 -->
+      <div class="client-row" onclick="toggleDetail('detail-3')">
+        <div><div class="client-name">Dr. Keller, Reto</div><div class="client-sub t" data-de="Link gesendet 1. Feb" data-it="Link inviato 1 feb" data-fr="Lien envoyé 1 fév">Link gesendet 1. Feb</div></div>
+        <div><span class="progress-text">5 / 6</span></div>
+        <div><div class="progress-bar"><div class="progress-fill" style="width:83%;background:var(--accent-mid)"></div></div></div>
+        <div><span class="badge badge-gold t" data-de="⏳ 1 fehlend" data-it="⏳ 1 mancante" data-fr="⏳ 1 manquant">⏳ 1 fehlend</span></div>
+        <div><select class="status-select" onclick="event.stopPropagation()"><option>Sammlung</option><option>In Bearbeitung</option><option>Eingereicht</option></select></div>
+        <div><button class="action-btn" onclick="event.stopPropagation();showToast('Erinnerung gesendet')">↻ <span class="t" data-de="Erinnern" data-it="Sollecita" data-fr="Relancer">Erinnern</span></button></div>
+      </div>
+      <div id="detail-3" class="detail-panel">
+        <div class="detail-header"><div class="detail-title">Dr. Keller, Reto</div><button class="close-btn" onclick="toggleDetail('detail-3')">✕</button></div>
+        <div class="doc-grid">
+          <div class="doc-item received"><div class="doc-icon">📄</div><div><div class="doc-name">Lohnausweis</div></div></div>
+          <div class="doc-item received"><div class="doc-icon">🏦</div><div><div class="doc-name">Säule 3a</div></div></div>
+          <div class="doc-item received"><div class="doc-icon">🏥</div><div><div class="doc-name">Krankenkasse</div></div></div>
+          <div class="doc-item received"><div class="doc-icon">🏠</div><div><div class="doc-name">Hypothekarzins</div></div></div>
+          <div class="doc-item received"><div class="doc-icon">💼</div><div><div class="doc-name">Wertschriften</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name t" data-de="Betriebskosten" data-it="Spese aziendali" data-fr="Frais professionnels">Betriebskosten</div><div class="doc-status t" data-de="Ausstehend" data-it="In sospeso" data-fr="En attente">Ausstehend</div></div></div>
+        </div>
+      </div>
+
+      <!-- ROW 4 -->
+      <div class="client-row" onclick="toggleDetail('detail-4')">
+        <div><div class="client-name">Huber, Brigitte</div><div class="client-sub t" data-de="Link noch nicht geöffnet" data-it="Link non ancora aperto" data-fr="Lien pas encore ouvert">Link noch nicht geöffnet</div></div>
+        <div><span class="progress-text">0 / 5</span></div>
+        <div><div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div><span class="badge badge-red t" data-de="✗ Nicht gestartet" data-it="✗ Non iniziato" data-fr="✗ Pas commencé">✗ Nicht gestartet</span></div>
+        <div><select class="status-select" onclick="event.stopPropagation()"><option>Sammlung</option><option>In Bearbeitung</option><option>Eingereicht</option></select></div>
+        <div><button class="action-btn" onclick="event.stopPropagation();showToast('Erinnerung gesendet an B. Huber')">↻ <span class="t" data-de="Erinnern" data-it="Sollecita" data-fr="Relancer">Erinnern</span></button></div>
+      </div>
+      <div id="detail-4" class="detail-panel">
+        <div class="detail-header"><div class="detail-title">Huber, Brigitte</div><button class="close-btn" onclick="toggleDetail('detail-4')">✕</button></div>
+        <div class="doc-grid">
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Lohnausweis</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Krankenkasse</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Säule 3a</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Hypothekarzins</div></div></div>
+          <div class="doc-item missing"><div class="doc-icon">❓</div><div><div class="doc-name">Spenden</div></div></div>
+        </div>
+      </div>
+
+      <div class="client-row">
+        <div><div class="client-name" style="color:var(--ink-faint)">+ 43 <span class="t" data-de="weitere Mandanten" data-it="altri mandanti" data-fr="autres mandants">weitere Mandanten</span></div><div class="client-sub t" data-de="In der Vollversion sichtbar" data-it="Visibile nella versione completa" data-fr="Visible dans la version complète">In der Vollversion sichtbar</div></div>
+        <div></div><div></div>
+        <div><span class="badge badge-grey t" data-de="Vorschau" data-it="Anteprima" data-fr="Aperçu">Vorschau</span></div>
+        <div></div><div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== UPLOAD PORTAL ===================== -->
+<div id="screen-portal" class="screen">
+  <div class="portal-wrap">
+    <div style="margin-bottom:16px;text-align:center">
+      <span style="font-size:12px;color:var(--ink-faint);background:var(--white);padding:5px 14px;border-radius:20px;border:1px solid var(--border)" class="t" data-de="Schritt 3: Dokumente hochladen — Klick auf ein Dokument zum Simulieren" data-it="Passo 3: carica documenti — clicca su un documento per simulare" data-fr="Étape 3: télécharger documents — cliquez sur un document pour simuler">Schritt 3: Dokumente hochladen — Klick auf ein Dokument zum Simulieren</span>
+    </div>
+    <div class="portal-card">
+      <div class="portal-header">
+        <div class="portal-firm">Treuhand Meier AG</div>
+        <div class="portal-title t" data-de="Steuerdokumente 2024" data-it="Documenti fiscali 2024" data-fr="Documents fiscaux 2024">Steuerdokumente 2024</div>
+        <div class="portal-sub t" data-de="Hallo Familie Schneider — bitte laden Sie die fehlenden Unterlagen hoch." data-it="Gentile Famiglia Schneider — si prega di caricare i documenti mancanti." data-fr="Chère Famille Schneider — veuillez télécharger les documents manquants.">Hallo Familie Schneider — bitte laden Sie die fehlenden Unterlagen hoch.</div>
+      </div>
+      <div class="portal-body">
+        <div class="portal-progress-label">
+          <span class="t" data-de="Ihr Fortschritt" data-it="Il vostro avanzamento" data-fr="Votre progression">Ihr Fortschritt</span>
+          <span id="portal-progress-text" style="font-weight:600;color:var(--accent)">3 / 8</span>
+        </div>
+        <div class="portal-progress-bar"><div class="portal-progress-fill" id="portal-progress-fill" style="width:37%"></div></div>
+
+        <div class="portal-doc-list">
+          <div class="portal-doc-item" id="doc-overview" onclick="uploadDoc('doc-overview','Dokumente Übersicht')">
+            <div class="portal-doc-icon">📋</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Dokumente Übersicht" data-it="Panoramica documenti" data-fr="Vue d'ensemble documents">Dokumente Übersicht</div><div class="portal-doc-status missing t" data-de="→ Bitte zuerst lesen — Liste der benötigten Unterlagen" data-it="→ Leggere prima — elenco dei documenti necessari" data-fr="→ À lire en premier — liste des documents requis">→ Bitte zuerst lesen — Liste der benötigten Unterlagen</div></div>
+            <div style="color:var(--accent);font-weight:700">+</div>
+          </div>
+          <div class="portal-doc-item done">
+            <div class="portal-doc-icon">📄</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Lohnausweis" data-it="Certificato stipendio" data-fr="Certificat de salaire">Lohnausweis</div><div class="portal-doc-status done t" data-de="✓ Hochgeladen am 3. Feb" data-it="✓ Caricato il 3 feb" data-fr="✓ Téléchargé le 3 fév">✓ Hochgeladen am 3. Feb</div></div>
+            <div style="color:var(--accent)">✓</div>
+          </div>
+          <div class="portal-doc-item done">
+            <div class="portal-doc-icon">🏥</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Krankenkassenprämien" data-it="Premi cassa malati" data-fr="Primes caisse maladie">Krankenkassenprämien</div><div class="portal-doc-status done t" data-de="✓ Hochgeladen am 4. Feb" data-it="✓ Caricato il 4 feb" data-fr="✓ Téléchargé le 4 fév">✓ Hochgeladen am 4. Feb</div></div>
+            <div style="color:var(--accent)">✓</div>
+          </div>
+          <div class="portal-doc-item done">
+            <div class="portal-doc-icon">🏦</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Säule 3a Bescheinigung" data-it="Attestato pilastro 3a" data-fr="Attestation pilier 3a">Säule 3a Bescheinigung</div><div class="portal-doc-status done t" data-de="✓ Hochgeladen am 4. Feb" data-it="✓ Caricato il 4 feb" data-fr="✓ Téléchargé le 4 fév">✓ Hochgeladen am 4. Feb</div></div>
+            <div style="color:var(--accent)">✓</div>
+          </div>
+          <div class="portal-doc-item" id="doc-hypothek" onclick="uploadDoc('doc-hypothek','Hypothekarzinsausweis')">
+            <div class="portal-doc-icon">🏠</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Hypothekarzinsausweis" data-it="Interessi ipotecari" data-fr="Intérêts hypothécaires">Hypothekarzinsausweis</div><div class="portal-doc-status missing t" data-de="→ Noch hochladen" data-it="→ Da caricare" data-fr="→ À télécharger">→ Noch hochladen</div></div>
+            <div style="color:var(--accent);font-weight:700">+</div>
+          </div>
+          <div class="portal-doc-item" id="doc-wertschriften" onclick="uploadDoc('doc-wertschriften','Wertschriften')">
+            <div class="portal-doc-icon">📈</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Wertschriften / Depot" data-it="Titoli / Deposito" data-fr="Titres / Dépôt">Wertschriften / Depot</div><div class="portal-doc-status missing t" data-de="→ Noch hochladen" data-it="→ Da caricare" data-fr="→ À télécharger">→ Noch hochladen</div></div>
+            <div style="color:var(--accent);font-weight:700">+</div>
+          </div>
+          <div class="portal-doc-item" id="doc-spenden" onclick="uploadDoc('doc-spenden','Spendenbelege')">
+            <div class="portal-doc-icon">🎗️</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Spendenbelege" data-it="Ricevute donazioni" data-fr="Reçus de dons">Spendenbelege</div><div class="portal-doc-status missing t" data-de="→ Noch hochladen" data-it="→ Da caricare" data-fr="→ À télécharger">→ Noch hochladen</div></div>
+            <div style="color:var(--accent);font-weight:700">+</div>
+          </div>
+          <div class="portal-doc-item" id="doc-credentials" onclick="uploadDoc('doc-credentials','Steueramt Zugangsdaten')">
+            <div class="portal-doc-icon">🔑</div>
+            <div style="flex:1"><div class="portal-doc-name t" data-de="Steueramt Online-Zugang" data-it="Accesso online ufficio imposte" data-fr="Accès en ligne office fiscal">Steueramt Online-Zugang</div><div class="portal-doc-status missing t" data-de="→ Benutzername / Pers-ID hochladen oder eingeben" data-it="→ Carica o inserisci nome utente / ID Pers." data-fr="→ Télécharger ou saisir nom d'utilisateur / ID Pers.">→ Benutzername / Pers-ID hochladen oder eingeben</div></div>
+            <div style="color:var(--accent);font-weight:700">+</div>
+          </div>
+        </div>
+
+        <div class="upload-zone" onclick="showToast('Dateiauswahl geöffnet...')">
+          <div class="upload-icon">📎</div>
+          <div class="upload-text t" data-de="Dokument hochladen" data-it="Carica documento" data-fr="Télécharger document">Dokument hochladen</div>
+          <div class="upload-sub t" data-de="PDF oder Scan" data-it="PDF o scansione" data-fr="PDF ou scan">PDF oder Scan</div>
+          <div class="upload-btn-row">
+            <button class="btn btn-primary" style="font-size:13px;padding:8px 20px" onclick="event.stopPropagation();showToast('Dateiauswahl geöffnet')">
+              <span class="t" data-de="Dokument auswählen" data-it="Seleziona documento" data-fr="Sélectionner document">Dokument auswählen</span>
+            </button>
+          </div>
+        </div>
+        <div class="upload-success" id="upload-success">
+          <div style="font-size:26px;margin-bottom:6px">✅</div>
+          <div style="font-weight:600;color:var(--accent);margin-bottom:4px" id="success-title">Dokument hochgeladen</div>
+          <div style="font-size:13px;color:var(--ink-light)" class="t" data-de="Erkannt und Checkliste aktualisiert. Ihr Treuhänder wurde benachrichtigt." data-it="Riconosciuto e lista aggiornata. Il vostro fiduciario è stato notificato." data-fr="Reconnu et liste mise à jour. Votre fiduciaire a été notifié.">Erkannt und Checkliste aktualisiert. Ihr Treuhänder wurde benachrichtigt.</div>
+        </div>
+      </div>
+      <div class="portal-footer t" data-de="🇨🇭 Sicher verschlüsselt · Schweizer Hosting · Nur für Ihren Treuhänder sichtbar" data-it="🇨🇭 Crittografato · Hosting Svizzero · Solo per il vostro fiduciario" data-fr="🇨🇭 Chiffré · Hébergement Suisse · Uniquement pour votre fiduciaire">🇨🇭 Sicher verschlüsselt · Schweizer Hosting · Nur für Ihren Treuhänder sichtbar</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== BILLING ===================== -->
+<div id="screen-billing" class="screen">
+  <div class="billing-wrap">
+    <div class="billing-header">
+      <div>
+        <div class="dash-title t" data-de="Rechnungen" data-it="Fatture" data-fr="Facturation">Rechnungen</div>
+        <div class="dash-sub t" data-de="Rechnung hochladen und per Link an Mandant senden" data-it="Carica fattura e invia al mandante tramite link" data-fr="Télécharger une facture et envoyer par lien au mandant">Rechnung hochladen und per Link an Mandant senden</div>
+      </div>
+      <button class="btn btn-primary" onclick="showToast('Rechnung hochladen...')">
+        + <span class="t" data-de="Rechnung hochladen" data-it="Carica fattura" data-fr="Télécharger facture">Rechnung hochladen</span>
+      </button>
+    </div>
+
+    <div class="billing-table">
+      <div class="billing-head">
+        <div class="t" data-de="Mandant" data-it="Mandante" data-fr="Mandant">Mandant</div>
+        <div class="t" data-de="Betrag" data-it="Importo" data-fr="Montant">Betrag</div>
+        <div class="t" data-de="Gesendet" data-it="Inviata" data-fr="Envoyée">Gesendet</div>
+        <div class="t" data-de="Status" data-it="Stato" data-fr="Statut">Status</div>
+        <div></div>
+      </div>
+      <div class="billing-row">
+        <div><div class="client-name">Familie Schneider</div><div class="client-sub">Steuererklärung 2024</div></div>
+        <div style="font-weight:600">CHF 480.–</div>
+        <div style="font-size:13px;color:var(--ink-light)">5. März</div>
+        <div><span class="badge badge-green t" data-de="✓ Bezahlt" data-it="✓ Pagato" data-fr="✓ Payé">✓ Bezahlt</span></div>
+        <div><button class="action-btn" onclick="showToast('Rechnung heruntergeladen')">↓</button></div>
+      </div>
+      <div class="billing-row">
+        <div><div class="client-name">Dr. Keller, Reto</div><div class="client-sub">Steuererklärung 2024</div></div>
+        <div style="font-weight:600">CHF 650.–</div>
+        <div style="font-size:13px;color:var(--ink-light)">6. März</div>
+        <div><span class="badge badge-gold t" data-de="⏳ Ausstehend" data-it="⏳ In sospeso" data-fr="⏳ En attente">⏳ Ausstehend</span></div>
+        <div><button class="action-btn" onclick="showToast('Erinnerung gesendet an Dr. Keller')">↻ <span class="t" data-de="Erinnern" data-it="Sollecita" data-fr="Relancer">Erinnern</span></button></div>
+      </div>
+      <div class="billing-row">
+        <div><div class="client-name">Müller AG</div><div class="client-sub">Steuererklärung 2024</div></div>
+        <div style="font-weight:600">CHF 920.–</div>
+        <div style="font-size:13px;color:var(--ink-light)">—</div>
+        <div><span class="badge badge-grey t" data-de="Noch nicht gesendet" data-it="Non ancora inviata" data-fr="Pas encore envoyée">Noch nicht gesendet</span></div>
+        <div><button class="action-btn btn-primary" style="background:var(--accent);color:white;border-color:var(--accent)" onclick="showInvoice()"><span class="t" data-de="Senden" data-it="Invia" data-fr="Envoyer">Senden</span></button></div>
+      </div>
+    </div>
+
+    <!-- Invoice preview -->
+    <div id="invoice-preview" style="display:none;animation:fadeIn 0.2s ease">
+      <div style="margin-bottom:16px;font-size:13px;color:var(--ink-faint);text-align:center" class="t" data-de="Vorschau — so sieht Müller AG die Rechnung" data-it="Anteprima — così vede Müller AG la fattura" data-fr="Aperçu — c'est ainsi que Müller AG voit la facture">Vorschau — so sieht Müller AG die Rechnung</div>
+      <div style="display:flex;justify-content:center">
+        <div class="invoice-card">
+          <div class="invoice-header-row">
+            <div><div class="invoice-firm">Treuhand Meier AG</div><div style="font-size:12px;color:var(--ink-faint);margin-top:2px">Bahnhofstrasse 12, 8001 Zürich</div></div>
+            <div class="invoice-num"><div style="font-weight:600" class="t" data-de="Rechnung" data-it="Fattura" data-fr="Facture">Rechnung</div><div>Nr. 2025-047</div><div>8. März 2025</div></div>
+          </div>
+          <div style="font-size:13px;color:var(--ink-light);margin-bottom:16px"><span class="t" data-de="An:" data-it="A:" data-fr="À:">An:</span> Müller AG</div>
+          <hr class="invoice-divider">
+          <div class="invoice-line"><span class="t" data-de="Steuererklärung 2024 — Vorbereitung" data-it="Dichiarazione fiscale 2024 — Preparazione" data-fr="Déclaration fiscale 2024 — Préparation">Steuererklärung 2024 — Vorbereitung</span><span>CHF 720.–</span></div>
+          <div class="invoice-line"><span class="t" data-de="Korrespondenz & Nachfassen" data-it="Corrispondenza e solleciti" data-fr="Correspondance et relances">Korrespondenz & Nachfassen</span><span>CHF 120.–</span></div>
+          <div class="invoice-line"><span class="t" data-de="MWST 8.1%" data-it="IVA 8.1%" data-fr="TVA 8.1%">MWST 8.1%</span><span>CHF 80.–</span></div>
+          <div class="invoice-total"><span class="t" data-de="Total" data-it="Totale" data-fr="Total">Total</span><span>CHF 920.–</span></div>
+          <div style="font-size:12px;color:var(--ink-faint);margin-top:12px" class="t" data-de="Zahlbar innerhalb 30 Tagen · IBAN CH56 0483 5012 3456 7800 9" data-it="Pagabile entro 30 giorni · IBAN CH56 0483 5012 3456 7800 9" data-fr="Payable dans 30 jours · IBAN CH56 0483 5012 3456 7800 9">Zahlbar innerhalb 30 Tagen · IBAN CH56 0483 5012 3456 7800 9</div>
+          <div class="invoice-actions">
+            <button class="btn btn-primary" onclick="showToast('Rechnung per Link gesendet an Müller AG ✓');document.getElementById('invoice-preview').style.display='none'">
+              📤 <span class="t" data-de="Per Link senden" data-it="Invia tramite link" data-fr="Envoyer par lien">Per Link senden</span>
+            </button>
+            <button class="btn btn-secondary" onclick="showToast('PDF heruntergeladen')">↓ PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DECLARATION REVIEW ===================== -->
+<div id="screen-review" class="screen">
+  <div class="billing-wrap">
+    <div class="billing-header">
+      <div>
+        <div class="dash-title t" data-de="Steuererklärung — Prüfung & Versand" data-it="Dichiarazione fiscale — Revisione & Invio" data-fr="Déclaration fiscale — Révision & Envoi">Steuererklärung — Prüfung & Versand</div>
+        <div class="dash-sub t" data-de="Entwurf hochladen, Mandant prüft, Treuhänder reicht ein" data-it="Carica bozza, il mandante verifica, il fiduciario invia" data-fr="Télécharger brouillon, client révise, fiduciaire soumet">Entwurf hochladen, Mandant prüft, Treuhänder reicht ein</div>
+      </div>
+    </div>
+
+    <!-- CLIENT LIST -->
+    <div class="billing-table">
+      <div class="billing-head">
+        <div class="t" data-de="Mandant" data-it="Mandante" data-fr="Mandant">Mandant</div>
+        <div class="t" data-de="Entwurf" data-it="Bozza" data-fr="Brouillon">Entwurf</div>
+        <div class="t" data-de="Mandant-Status" data-it="Stato mandante" data-fr="Statut mandant">Mandant-Status</div>
+        <div class="t" data-de="Phase" data-it="Fase" data-fr="Phase">Phase</div>
+        <div></div>
+      </div>
+
+      <div class="billing-row">
+        <div><div class="client-name">Familie Schneider</div><div class="client-sub t" data-de="Vollständig seit 7. Feb" data-it="Completo dal 7 feb" data-fr="Complet depuis 7 fév">Vollständig seit 7. Feb</div></div>
+        <div><span class="badge badge-green t" data-de="✓ Hochgeladen" data-it="✓ Caricato" data-fr="✓ Téléchargé">✓ Hochgeladen</span></div>
+        <div><span class="badge badge-green t" data-de="✓ Genehmigt" data-it="✓ Approvato" data-fr="✓ Approuvé">✓ Genehmigt</span></div>
+        <div><span class="badge badge-blue t" data-de="Eingereicht" data-it="Inviato" data-fr="Déposé">Eingereicht</span></div>
+        <div><button class="action-btn" onclick="showToast('PDF-Kopie gesendet an Familie Schneider')"><span class="t" data-de="Kopie senden" data-it="Invia copia" data-fr="Envoyer copie">Kopie senden</span></button></div>
+      </div>
+
+      <div class="billing-row">
+        <div><div class="client-name">Dr. Keller, Reto</div><div class="client-sub t" data-de="1 Dokument ausstehend" data-it="1 documento in sospeso" data-fr="1 document en attente">1 Dokument ausstehend</div></div>
+        <div><span class="badge badge-gold t" data-de="⏳ Noch nicht hochgeladen" data-it="⏳ Non ancora caricato" data-fr="⏳ Pas encore téléchargé">⏳ Noch nicht hochgeladen</span></div>
+        <div><span class="badge badge-grey t" data-de="Wartet auf Entwurf" data-it="Attende bozza" data-fr="Attend brouillon">Wartet auf Entwurf</span></div>
+        <div><span class="badge badge-grey t" data-de="In Bearbeitung" data-it="In elaborazione" data-fr="En cours">In Bearbeitung</span></div>
+        <div><button class="action-btn btn-primary" style="background:var(--accent);color:white;border-color:var(--accent)" onclick="showUploadDraft()"><span class="t" data-de="Entwurf hochladen" data-it="Carica bozza" data-fr="Télécharger brouillon">Entwurf hochladen</span></button></div>
+      </div>
+
+      <div class="billing-row">
+        <div><div class="client-name">Müller AG</div><div class="client-sub t" data-de="3 Dokumente ausstehend" data-it="3 documenti in sospeso" data-fr="3 documents en attente">3 Dokumente ausstehend</div></div>
+        <div><span class="badge badge-grey">—</span></div>
+        <div><span class="badge badge-grey">—</span></div>
+        <div><span class="badge badge-red t" data-de="Dokumente fehlen" data-it="Documenti mancanti" data-fr="Documents manquants">Dokumente fehlen</span></div>
+        <div><button class="action-btn" onclick="showToast('Erinnerung gesendet an Müller AG')">↻ <span class="t" data-de="Erinnern" data-it="Sollecita" data-fr="Relancer">Erinnern</span></button></div>
+      </div>
+    </div>
+
+    <!-- UPLOAD DRAFT PANEL -->
+    <div id="upload-draft-panel" style="display:none;margin-top:20px;animation:fadeIn 0.2s ease">
+      <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-lg)">
+        <div style="font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:16px">Dr. Keller — <span class="t" data-de="Entwurf senden" data-it="Invia bozza" data-fr="Envoyer brouillon">Entwurf senden</span></div>
+        <div class="upload-zone" style="margin-bottom:16px" onclick="showToast('Datei ausgewählt: Steuererklärung_Keller_2024.pdf')">
+          <div class="upload-icon">📋</div>
+          <div class="upload-text t" data-de="Steuererklärung PDF hochladen" data-it="Carica PDF dichiarazione fiscale" data-fr="Télécharger PDF déclaration fiscale">Steuererklärung PDF hochladen</div>
+          <div class="upload-sub t" data-de="Aus Dr. Tax, PrivateTax oder beliebigem Tool exportiert" data-it="Esportato da Dr. Tax, PrivateTax o qualsiasi strumento" data-fr="Exporté depuis Dr. Tax, PrivateTax ou tout autre outil">Aus Dr. Tax, PrivateTax oder beliebigem Tool exportiert</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label t" data-de="Nachricht an Mandant (optional)" data-it="Messaggio al mandante (opzionale)" data-fr="Message au mandant (optionnel)">Nachricht an Mandant (optional)</label>
+          <textarea class="notes-area" style="min-height:60px" placeholder="z.B. Bitte prüfen Sie insbesondere die Angaben zur Säule 3a..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="showToast('Entwurf gesendet — Dr. Keller erhält Link ✓');document.getElementById('upload-draft-panel').style.display='none'">
+            📤 <span class="t" data-de="Per Link senden" data-it="Invia tramite link" data-fr="Envoyer par lien">Per Link senden</span>
+          </button>
+          <button class="btn btn-secondary" onclick="document.getElementById('upload-draft-panel').style.display='none'"><span class="t" data-de="Abbrechen" data-it="Annulla" data-fr="Annuler">Abbrechen</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENT REVIEW VIEW -->
+    <div style="margin-top:32px">
+      <div style="font-size:12px;color:var(--ink-faint);text-align:center;margin-bottom:12px;background:var(--white);display:inline-block;padding:5px 14px;border-radius:20px;border:1px solid var(--border)" class="t" data-de="So sieht Familie Schneider den Prüfungslink" data-it="Così vede la Famiglia Schneider il link di revisione" data-fr="C'est ainsi que la Famille Schneider voit le lien de révision">So sieht Familie Schneider den Prüfungslink</div>
+      <div style="display:flex;justify-content:center;margin-top:8px">
+        <div class="portal-card" style="max-width:480px">
+          <div class="portal-header">
+            <div class="portal-firm">Treuhand Meier AG</div>
+            <div class="portal-title t" data-de="Ihre Steuererklärung 2024" data-it="La vostra dichiarazione fiscale 2024" data-fr="Votre déclaration fiscale 2024">Ihre Steuererklärung 2024</div>
+            <div class="portal-sub t" data-de="Bitte prüfen Sie den Entwurf und geben Sie Ihr OK." data-it="Si prega di esaminare la bozza e dare l'approvazione." data-fr="Veuillez examiner le brouillon et donner votre accord.">Bitte prüfen Sie den Entwurf und geben Sie Ihr OK.</div>
+          </div>
+          <div class="portal-body">
+            <div style="border:1.5px solid var(--border);border-radius:8px;padding:16px;display:flex;align-items:center;gap:14px;margin-bottom:20px;cursor:pointer" onclick="showToast('PDF wird geöffnet...')">
+              <span style="font-size:32px">📋</span>
+              <div>
+              <div style="font-weight:600;font-size:13px;word-break:break-all" class="t" data-de="Steuererklärung_Schneider_2024.pdf" data-it="DichiarazioneFiscale_Schneider_2024.pdf" data-fr="DeclarationFiscale_Schneider_2024.pdf">Steuererklärung_Schneider_2024.pdf</div>
+                <div style="font-size:12px;color:var(--ink-faint)" class="t" data-de="Erstellt von Treuhand Meier AG · 5. März 2025" data-it="Creato da Treuhand Meier AG · 5 marzo 2025" data-fr="Créé par Treuhand Meier AG · 5 mars 2025">Erstellt von Treuhand Meier AG · 5. März 2025</div>
+              </div>
+              <span style="color:var(--accent);margin-left:auto">↓</span>
+            </div>
+            <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+              <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="showToast('Einverstanden ✓ — Treuhänder wurde benachrichtigt')">
+                ✓ <span class="t" data-de="Einverstanden" data-it="Approvato" data-fr="D'accord">Einverstanden</span>
+              </button>
+              <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="showToast('Kommentar gesendet an Treuhänder')">
+                💬 <span class="t" data-de="Kommentar senden" data-it="Invia commento" data-fr="Envoyer commentaire">Kommentar senden</span>
+              </button>
+            </div>
+            <textarea class="notes-area" style="min-height:60px" placeholder="Ihre Anmerkungen..."></textarea>
+          </div>
+          <div class="portal-footer t" data-de="🇨🇭 Sicher verschlüsselt · Schweizer Hosting" data-it="🇨🇭 Crittografato · Hosting Svizzero" data-fr="🇨🇭 Chiffré · Hébergement Suisse">🇨🇭 Sicher verschlüsselt · Schweizer Hosting</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE TABS -->
+<div class="mobile-tabs">
+  <div class="mobile-tabs-inner">
+    <button class="tab-btn active" id="tab-landing" onclick="showScreen('landing')"><span class="tab-icon">🏠</span><span class="t" data-de="Start" data-it="Home" data-fr="Accueil">Start</span></button>
+    <button class="tab-btn" id="tab-reasons" onclick="showScreen('reasons')"><span class="tab-icon">⭐</span><span class="t" data-de="Gründe" data-it="Motivi" data-fr="Raisons">Gründe</span></button>
+    <button class="tab-btn" id="tab-onboarding" onclick="showScreen('onboarding')"><span class="tab-icon">👤</span><span class="t" data-de="Onboard" data-it="Onboard" data-fr="Onboard">Onboard</span></button>
+    <button class="tab-btn" id="tab-dashboard" onclick="showScreen('dashboard')"><span class="tab-icon">📊</span><span class="t" data-de="Dashboard" data-it="Dashboard" data-fr="Dashboard">Dashboard</span></button>
+    <button class="tab-btn" id="tab-portal" onclick="showScreen('portal')"><span class="tab-icon">📤</span><span class="t" data-de="Upload" data-it="Upload" data-fr="Upload">Upload</span></button>
+    <button class="tab-btn" id="tab-billing" onclick="showScreen('billing')"><span class="tab-icon">💶</span><span class="t" data-de="Rechnung" data-it="Fattura" data-fr="Facture">Rechnung</span></button>
+    <button class="tab-btn" id="tab-review" onclick="showScreen('review')"><span class="tab-icon">📋</span><span class="t" data-de="Erklärung" data-it="Dichiaraz." data-fr="Déclaration">Erklärung</span></button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let uploadedCount = 3;
+const totalDocs = 8;
+let currentLang = 'de';
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const tab = document.getElementById('tab-' + name);
+  if (tab) tab.classList.add('active');
+  document.querySelectorAll('.nav-btn[data-screen="' + name + '"]').forEach(b => b.classList.add('active'));
+  window.scrollTo(0, 0);
+}
+
+function toggleDetail(id) {
+  const panel = document.getElementById(id);
+  if (!panel) return;
+  const isOpen = panel.classList.contains('open');
+  document.querySelectorAll('.detail-panel.open').forEach(p => p.classList.remove('open'));
+  if (!isOpen) { panel.classList.add('open'); setTimeout(() => panel.scrollIntoView({behavior:'smooth',block:'nearest'}), 50); }
+}
+
+function switchTab(btn, contentId) {
+  const panel = btn.closest('.detail-panel');
+  panel.querySelectorAll('.detail-tab').forEach(t => t.classList.remove('active'));
+  panel.querySelectorAll('.detail-tab-content').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(contentId).classList.add('active');
+}
+
+function setFilter(btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function uploadDoc(id, name) {
+  const el = document.getElementById(id);
+  el.classList.add('done');
+  el.onclick = null;
+  el.querySelector('.portal-doc-status').textContent = '✓ ' + (currentLang === 'it' ? 'Caricato ora' : currentLang === 'fr' ? 'Téléchargé maintenant' : 'Soeben hochgeladen');
+  el.querySelector('.portal-doc-status').className = 'portal-doc-status done';
+  el.querySelector('div:last-child').textContent = '✓';
+  el.querySelector('div:last-child').style.color = 'var(--accent)';
+  uploadedCount = Math.min(uploadedCount + 1, totalDocs);
+  const pct = Math.round((uploadedCount / totalDocs) * 100);
+  document.getElementById('portal-progress-fill').style.width = pct + '%';
+  document.getElementById('portal-progress-text').textContent = uploadedCount + ' / ' + totalDocs;
+  document.getElementById('success-title').textContent = '«' + name + '» ✓';
+  const s = document.getElementById('upload-success');
+  s.classList.add('show');
+  showToast('«' + name + '» hochgeladen ✓');
+  setTimeout(() => s.classList.remove('show'), 3500);
+}
+
+function addChecklistItem(listId, inputId) {
+  const input = document.getElementById(inputId);
+  const val = input.value.trim();
+  if (!val) return;
+  const list = document.getElementById(listId);
+  const div = document.createElement('div');
+  div.className = 'checklist-item';
+  div.innerHTML = '<span class="checklist-item-icon">📄</span><span class="checklist-item-name">' + val + '</span><button class="checklist-remove" onclick="removeChecklistItem(this)">✕</button>';
+  list.appendChild(div);
+  input.value = '';
+  showToast((currentLang === 'it' ? 'Documento aggiunto ✓' : currentLang === 'fr' ? 'Document ajouté ✓' : 'Dokument hinzugefügt ✓'));
+}
+
+function removeChecklistItem(btn) {
+  btn.closest('.checklist-item').remove();
+  showToast((currentLang === 'it' ? 'Rimosso' : currentLang === 'fr' ? 'Supprimé' : 'Entfernt'));
+}
+
+function showInvoice() {
+  const el = document.getElementById('invoice-preview');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  if (el.style.display === 'block') setTimeout(() => el.scrollIntoView({behavior:'smooth'}), 50);
+}
+
+function togglePwd(id, btn) {
+  const input = document.getElementById(id);
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+  else { input.type = 'password'; btn.textContent = '👁'; }
+}
+
+function showUploadDraft() {
+  const el = document.getElementById('upload-draft-panel');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  if (el.style.display === 'block') setTimeout(() => el.scrollIntoView({behavior:'smooth'}), 50);
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.lang-btn[onclick="setLang(\'' + lang + '\')"]').classList.add('active');
+  document.querySelectorAll('.t').forEach(el => {
+    const val = el.getAttribute('data-' + lang);
+    if (val) el.innerHTML = val;
+  });
+}
+</script>
+</body>
+</html>
